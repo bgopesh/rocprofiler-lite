@@ -20,6 +20,7 @@
 #include "buffer.hpp"
 #include "context.hpp"
 #include "kernel_dispatch.hpp"
+#include "kernel_replay.hpp"
 
 #include <rocprofiler-sdk/buffer_tracing.h>
 #include <rocprofiler-sdk/fwd.h>
@@ -162,5 +163,9 @@ install_hsa_wrappers(void* hsa_api_table)
     // intercept queues and time kernel dispatches. Delegate that (larger) install
     // to kernel_dispatch.cpp so this TU stays focused on the 6a core-slot swap.
     install_kernel_dispatch_wrappers(hsa_api_table);
+
+    // Step 9a: kernel replay needs to know which device allocations exist, so it
+    // wraps the amd_ext memory-pool allocate/free slots of the same root table.
+    install_kernel_replay_wrappers(hsa_api_table);
 }
 }  // namespace light_engine

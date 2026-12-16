@@ -5,8 +5,10 @@
 
 #include <cstdint>
 #include <fstream>
+#include <map>
 #include <mutex>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <vector>
 
@@ -18,6 +20,7 @@ enum class mode_t
     hip_trace,
     kernel_trace,
     counter_collection,
+    kernel_replay,
 };
 
 // The single blob of tool state. Heap-allocated in rocprofiler_configure,
@@ -43,6 +46,13 @@ struct tool_data_t
     std::unordered_map<uint64_t, rocprofiler_counter_config_id_t> agent_configs = {};
     // counter id handle -> counter name, for labeling value records
     std::unordered_map<uint64_t, std::string> counter_names = {};
+    // kernel-replay state. replay_configs is built at setup (before
+    // start_context) and read-only afterwards: config k is collected on pass k.
+    std::vector<rocprofiler_counter_config_id_t> replay_configs = {};
+    // dispatch id -> DISPATCH_HEADER records seen so far (== passes delivered)
+    std::unordered_map<uint64_t, uint64_t> replay_headers_seen = {};
+    // (agent, dispatch id, pass, counter name) -> value summed over instances
+    std::map<std::tuple<uint64_t, uint64_t, uint64_t, std::string>, double> replay_values = {};
     std::mutex                    mutex       = {};
 };
 
@@ -61,6 +71,8 @@ void
 setup_kernel_trace(tool_data_t& data);
 void
 setup_counter_collection(tool_data_t& data);
+void
+setup_kernel_replay(tool_data_t& data);
 
 // per-mode finalize: flush records + close output. Called from tool_fini.
 void
@@ -69,4 +81,6 @@ void
 finalize_kernel_trace(tool_data_t& data);
 void
 finalize_counter_collection(tool_data_t& data);
+void
+finalize_kernel_replay(tool_data_t& data);
 }  // namespace rocprofiler_lite

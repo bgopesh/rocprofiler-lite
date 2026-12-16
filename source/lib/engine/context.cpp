@@ -82,6 +82,7 @@ callback_kind_name(rocprofiler_callback_tracing_kind_t kind)
         case ROCPROFILER_CALLBACK_TRACING_HIP_RUNTIME_API: return "HIP_RUNTIME_API";
         case ROCPROFILER_CALLBACK_TRACING_HSA_CORE_API: return "HSA_CORE_API";
         case ROCPROFILER_CALLBACK_TRACING_KERNEL_DISPATCH: return "KERNEL_DISPATCH";
+        case ROCPROFILER_CALLBACK_TRACING_KERNEL_REPLAY: return "KERNEL_REPLAY";
         case ROCPROFILER_CALLBACK_TRACING_NONE: return "NONE";
         default: return "OTHER";
     }
@@ -180,6 +181,16 @@ rocprofiler_configure_callback_tracing_service(rocprofiler_context_id_t         
     for(auto& svc : entry->callback_services)
     {
         if(svc.kind == kind) return ROCPROFILER_STATUS_ERROR_SERVICE_ALREADY_CONFIGURED;
+    }
+
+    // Step 9: kernel replay is stricter. Exactly one context in the whole process
+    // may subscribe (experimental/kernel_replay.h): two tools cannot both decide
+    // how many times a kernel runs.
+    if(kind == ROCPROFILER_CALLBACK_TRACING_KERNEL_REPLAY)
+    {
+        for(auto& other : registry())
+            for(auto& svc : other.callback_services)
+                if(svc.kind == kind) return ROCPROFILER_STATUS_ERROR_SERVICE_ALREADY_CONFIGURED;
     }
 
     auto svc          = light_engine::callback_service_t{};

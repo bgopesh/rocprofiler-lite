@@ -6,7 +6,8 @@ add_library(rocprofiler-sdk-engine SHARED)
 target_sources(rocprofiler-sdk-engine PRIVATE registration.cpp context.cpp
                                               hip_trace.cpp hsa_trace.cpp
                                               kernel_dispatch.cpp counters.cpp
-                                              counter_pmc.cpp buffer.cpp)
+                                              counter_pmc.cpp buffer.cpp
+                                              kernel_replay.cpp)
 
 target_compile_features(rocprofiler-sdk-engine PRIVATE cxx_std_17)
 

@@ -3,7 +3,7 @@ add_library(rocprofiler-lite SHARED)
 target_sources(
     rocprofiler-lite
     PRIVATE rocprofiler_configure.cpp tool.cpp hip_trace.cpp kernel_trace.cpp
-            counter_collection.cpp csv_writer.cpp)
+            counter_collection.cpp kernel_replay.cpp csv_writer.cpp)
 
 # buffer_tracing.h transitively includes <rocprofiler-sdk/hip/api_args.h>, which
 # pulls in the HIP headers; those require the platform macro to be set.

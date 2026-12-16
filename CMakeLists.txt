@@ -34,6 +34,17 @@ if(NOT ROCPROFILER_SDK_ROOT)
             "(the checkout containing source/include/rocprofiler-sdk/dispatch_counting_service.h).")
 endif()
 
+# Kernel replay (Step 9) mirrors the SDK's experimental kernel-replay API, which
+# first shipped with ROCm 10.1. An older checkout has dispatch_counting_service.h
+# but not this header, so fail here with a clear message instead of at compile time.
+if(NOT EXISTS
+   "${ROCPROFILER_SDK_ROOT}/source/include/rocprofiler-sdk/experimental/kernel_replay.h")
+    message(
+        FATAL_ERROR
+            "${ROCPROFILER_SDK_ROOT} has no rocprofiler-sdk/experimental/kernel_replay.h. "
+            "Use a rocprofiler-sdk checkout from ROCm 10.1 or newer.")
+endif()
+
 # rocprofiler-sdk build tree, for the generated version.h. Auto-detect the usual
 # build dir names under the source tree; honor -DROCPROFILER_SDK_BUILD= override.
 find_path(
@@ -98,4 +109,8 @@ if(ROCPROFILER_BUILD_TESTS)
     # a synthetic agent via the fake register-handshake-driver, so it needs no
     # GPU and reuses that driver target (defined in tests/register-handshake).
     add_subdirectory(tests/counter-collection)
+    # kernel-replay (Step 9) is a REAL-GPU test with its own HIP app; it guards on
+    # HIP and on a device being present the same way kernel-dispatch does.
+    add_subdirectory(tests/kernel-replay)
+    add_subdirectory(tests/replay-memory)
 endif()

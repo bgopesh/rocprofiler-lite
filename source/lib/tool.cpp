@@ -45,11 +45,12 @@ tool_init(rocprofiler_client_finalize_t fini_func, void* tool_data)
         case mode_t::hip_trace: setup_hip_trace(*data); break;
         case mode_t::kernel_trace: setup_kernel_trace(*data); break;
         case mode_t::counter_collection: setup_counter_collection(*data); break;
+        case mode_t::kernel_replay: setup_kernel_replay(*data); break;
         case mode_t::none:
         default:
             fprintf(stderr,
                     "[rocprofiler-lite] error: invalid or missing ROCPROFILER_LITE_MODE "
-                    "(expected hip-trace|kernel-trace|counter-collection)\n");
+                    "(expected hip-trace|kernel-trace|counter-collection|kernel-replay)\n");
             return -1;  // discard this client's contexts
     }
 
@@ -84,6 +85,8 @@ tool_fini(void* tool_data)
         finalize_kernel_trace(*data);
     else if(data->mode == mode_t::counter_collection)
         finalize_counter_collection(*data);
+    else if(data->mode == mode_t::kernel_replay)
+        finalize_kernel_replay(*data);
 
     {
         auto lk = std::lock_guard<std::mutex>{data->mutex};

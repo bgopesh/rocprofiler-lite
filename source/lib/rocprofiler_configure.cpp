@@ -20,15 +20,16 @@ parse_mode(const char* s)
     if(str == "hip-trace") return mode_t::hip_trace;
     if(str == "kernel-trace") return mode_t::kernel_trace;
     if(str == "counter-collection") return mode_t::counter_collection;
+    if(str == "kernel-replay") return mode_t::kernel_replay;
     return mode_t::none;  // unrecognized
 }
 
 // Split a comma-separated counter list (e.g. "SQ_WAVES,GRBM_COUNT") into names,
-// trimming surrounding whitespace and dropping empties. Defaults to a single
-// "SQ_WAVES" when the env var is unset/empty so counter-collection always has
-// something to request.
+// trimming surrounding whitespace and dropping empties. When the env var is
+// unset/empty it falls back to `fallback` (itself a comma-separated list) so the
+// mode always has something to request.
 std::vector<std::string>
-parse_counters(const char* s)
+parse_counters(const char* s, const char* fallback = "SQ_WAVES")
 {
     auto out = std::vector<std::string>{};
     if(s != nullptr)
@@ -47,7 +48,7 @@ parse_counters(const char* s)
             pos = comma + 1;
         }
     }
-    if(out.empty()) out.emplace_back("SQ_WAVES");  // sensible default
+    if(out.empty() && fallback != nullptr) return parse_counters(fallback, nullptr);
     return out;
 }
 }  // namespace
@@ -82,6 +83,12 @@ rocprofiler_configure(uint32_t                 version,
     // Parsed here so tool_init/setup can trust data->counters is populated.
     if(data->mode == rocprofiler_lite::mode_t::counter_collection)
         data->counters = parse_counters(getenv("ROCPROFILER_LITE_COUNTERS"));
+
+    // kernel-replay: one pass per requested counter, so default to both counters
+    // the engine offers; a single counter would need no replay at all.
+    if(data->mode == rocprofiler_lite::mode_t::kernel_replay)
+        data->counters =
+            parse_counters(getenv("ROCPROFILER_LITE_COUNTERS"), "SQ_WAVES,GRBM_COUNT");
 
     // decode the packed version int (see registration.h:203-205)
     auto major = version / 10000;
